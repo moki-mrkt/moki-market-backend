@@ -39,4 +39,6 @@ public interface ProductRepository extends
 
     boolean existsBySlug(String slug);
 
+    Optional<Product> findFirstByNameIgnoreCaseOrNameRuIgnoreCase(String name, String nameRu);
+
 }

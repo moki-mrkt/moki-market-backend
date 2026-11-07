@@ -8,6 +8,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
+import ua.moki.modules.orders.utils.enums.MarketplaceType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -202,6 +205,36 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponseDTO> getAllOrders(int page, int size) {
-        return orderRepository.findAll(PageRequest.of(page, size, Sort.by("createAt").descending())).map(orderMapper::toDto);
+        return getAllOrders(page, size, null, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrderResponseDTO> getAllOrders(int page, int size, String query, MarketplaceType marketplaceType, OrderStatus orderStatus) {
+        Specification<Order> spec = (root, criteriaQuery, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (marketplaceType != null) {
+                predicates.add(cb.equal(root.get("marketplaceType"), marketplaceType));
+            }
+            if (orderStatus != null) {
+                predicates.add(cb.equal(root.get("orderStatus"), orderStatus));
+            }
+            if (query != null && !query.isBlank()) {
+                String pattern = "%" + query.trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("orderNumber")), pattern),
+                        cb.like(cb.lower(root.get("phoneNumber")), pattern),
+                        cb.like(cb.lower(root.get("firstName")), pattern),
+                        cb.like(cb.lower(root.get("secondName")), pattern),
+                        cb.like(cb.lower(root.get("externalOrderId")), pattern)
+                ));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return orderRepository.findAll(spec, PageRequest.of(page, size, Sort.by("createAt").descending()))
+                .map(orderMapper::toDto);
     }
 }

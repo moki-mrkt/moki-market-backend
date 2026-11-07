@@ -1,0 +1,129 @@
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Завантаження фото')
+    .addItem('Запустити завантаження у Drive', 'downloadImagesUniversal')
+    .addToUi();
+}
+
+function downloadImagesUniversal() {
+  const ui = SpreadsheetApp.getUi();
+  const sheet = SpreadsheetApp.getActiveSheet();
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+
+  if (lastRow < 2) {
+    ui.alert('Таблиця порожня або містить лише заголовок.');
+    return;
+  }
+
+  const PARENT_FOLDER_ID = "";
+  let parentFolder;
+
+  try {
+    if (PARENT_FOLDER_ID && PARENT_FOLDER_ID.trim() !== "") {
+      parentFolder = DriveApp.getFolderById(PARENT_FOLDER_ID.trim());
+    } else {
+      const fileId = SpreadsheetApp.getActiveSpreadsheet().getId();
+      const parents = DriveApp.getFileById(fileId).getParents();
+      parentFolder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+    }
+  } catch (e) {
+    ui.alert('Не вдалося знайти папку на Google Диску: ' + e.message);
+    return;
+  }
+
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim().toLowerCase());
+
+  // Словники можливих назв колонок
+  const folderAliases = ['назва (укр)', 'назва папки', 'папка', 'назва', 'товар', 'найменування', 'folder', 'product', 'name'];
+  const urlAliases = ['посилання на фото', 'url фото', 'фото', 'зображення', 'посилання', 'image url', 'photo url', 'image', 'photo'];
+  const fileAliases = ['назва файлу', 'файл', 'ім\'я файлу', 'file name', 'filename', 'file'];
+  const statusAliases = ['статус завантаження', 'статус', 'status'];
+
+  const findColIndex = (aliases) => headers.findIndex(h => aliases.some(alias => h === alias || h.includes(alias)));
+
+  const colFolder = findColIndex(folderAliases);
+  const colUrl = findColIndex(urlAliases);
+  const colFile = findColIndex(fileAliases);
+  let colStatus = findColIndex(statusAliases);
+
+  if (colFolder === -1) {
+    ui.alert('Не знайдено колонку з назвою товару або папки (наприклад, "Назва (укр)" чи "Папка").');
+    return;
+  }
+
+  if (colUrl === -1) {
+    ui.alert('Не знайдено колонку з посиланням на фото (наприклад, "Посилання на фото" чи "Фото").');
+    return;
+  }
+
+  if (colStatus === -1) {
+    colStatus = lastCol;
+    sheet.getRange(1, colStatus + 1).setValue('Статус завантаження');
+  }
+
+  const dataRange = sheet.getRange(2, 1, lastRow - 1, Math.max(lastCol, colStatus + 1));
+  const rows = dataRange.getValues();
+  const folderCache = {};
+  let processedCount = 0;
+  let skippedCount = 0;
+  let errorCount = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const folderName = String(rows[i][colFolder] || '').trim();
+    const imageUrl = String(rows[i][colUrl] || '').trim();
+    let fileName = colFile !== -1 ? String(rows[i][colFile] || '').trim() : '';
+    const status = String(rows[i][colStatus] || '').trim();
+
+    if (!folderName || !imageUrl) {
+      continue;
+    }
+    if (status === 'Готово') {
+      skippedCount++;
+      continue;
+    }
+
+    try {
+      let targetFolder = folderCache[folderName];
+      if (!targetFolder) {
+        const existingFolders = parentFolder.getFoldersByName(folderName);
+        if (existingFolders.hasNext()) {
+          targetFolder = existingFolders.next();
+        } else {
+          targetFolder = parentFolder.createFolder(folderName);
+        }
+        folderCache[folderName] = targetFolder;
+      }
+
+      if (!fileName) {
+        const cleanUrl = imageUrl.split('?')[0].split('#')[0];
+        const parts = cleanUrl.split('/');
+        fileName = parts[parts.length - 1];
+        if (!fileName || !fileName.includes('.')) {
+          fileName = 'photo_' + (i + 1) + '.jpg';
+        }
+      }
+
+      const response = UrlFetchApp.fetch(imageUrl, {
+        muteHttpExceptions: true,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+
+      if (response.getResponseCode() === 200) {
+        const blob = response.getBlob().setName(fileName);
+        targetFolder.createFile(blob);
+        sheet.getRange(i + 2, colStatus + 1).setValue('Готово');
+        processedCount++;
+      } else {
+        sheet.getRange(i + 2, colStatus + 1).setValue('HTTP ' + response.getResponseCode());
+        errorCount++;
+      }
+
+    } catch (err) {
+      sheet.getRange(i + 2, colStatus + 1).setValue('Помилка: ' + err.message);
+      errorCount++;
+    }
+  }
+
+  ui.alert(`Завантаження завершено!\n\n• Завантажено нових: ${processedCount}\n• Пропущено (вже було "Готово"): ${skippedCount}\n• Помилок: ${errorCount}`);
+}

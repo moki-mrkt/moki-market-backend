@@ -12,6 +12,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import ua.moki.modules.orders.utils.enums.PaymentStatus;
 import ua.moki.modules.users.domains.User;
 import ua.moki.modules.orders.utils.enums.DeliveryType;
+import ua.moki.modules.orders.utils.enums.MarketplaceType;
 import ua.moki.modules.orders.utils.enums.OrderStatus;
 import ua.moki.modules.orders.utils.enums.PaymentType;
 
@@ -42,6 +43,13 @@ public class Order {
 
     @Column(unique = true)
     String orderNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "marketplace_type", nullable = false, length = 32)
+    MarketplaceType marketplaceType = MarketplaceType.SITE;
+
+    @Column(name = "external_order_id", length = 128)
+    String externalOrderId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")

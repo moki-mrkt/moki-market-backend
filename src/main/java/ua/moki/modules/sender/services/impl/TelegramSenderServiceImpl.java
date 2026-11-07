@@ -145,9 +145,15 @@ public class TelegramSenderServiceImpl extends DefaultAbsSender implements Teleg
     }
 
     private String formatDeliveryType(DeliveryType deliveryType) {
+        if (deliveryType == null) return "—";
         return switch (deliveryType) {
-            case DeliveryType.NOVA_POSHTA -> "Нова пошта";
-            case DeliveryType.UKR_POSHTA -> "Укр пошта";
+            case NOVA_POSHTA -> "Нова пошта";
+            case UKR_POSHTA -> "Укрпошта";
+            case ROZETKA_DELIVERY -> "Rozetka Delivery";
+            case MEEST -> "Meest";
+            case SELF_PICKUP -> "Самовивіз";
+            case COURIER -> "Кур'єр";
+            case OTHER -> "Інше";
         };
     }
 

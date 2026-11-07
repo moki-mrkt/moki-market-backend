@@ -24,8 +24,17 @@ public class OrderItem {
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", nullable = false)
+    @JoinColumn(name = "product_id")
     private Product product;
+
+    @Column(name = "external_item_name")
+    private String externalItemName;
+
+    @Column(name = "external_sku", length = 128)
+    private String externalSku;
+
+    @Column(name = "purchase_price_at_purchase", precision = 19, scale = 2)
+    private BigDecimal purchasePriceAtPurchase;
 
     @Column(nullable = false)
     private Integer quantity;

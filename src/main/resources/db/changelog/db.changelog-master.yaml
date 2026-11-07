@@ -38,3 +38,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changeset/create-search-analytics-table-29102026.yaml
+
+  - include:
+      file: db/changelog/changeset/add-marketplace-integration-04112026.yaml

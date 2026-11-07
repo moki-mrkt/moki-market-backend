@@ -13,6 +13,8 @@ import ua.moki.modules.orders.dtos.OrderRequestDTO;
 import ua.moki.modules.orders.dtos.OrderResponseDTO;
 import ua.moki.modules.orders.dtos.OrderUpdateDTO;
 import ua.moki.modules.orders.services.OrderService;
+import ua.moki.modules.orders.utils.enums.MarketplaceType;
+import ua.moki.modules.orders.utils.enums.OrderStatus;
 
 import java.net.URI;
 import java.security.Principal;
@@ -85,8 +87,11 @@ public class OrderController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Page<OrderResponseDTO>> getAllOrders(@RequestParam @Min(0) int page,
-                                                               @RequestParam @Min(0) int size) {
-        Page<OrderResponseDTO> result = orderService.getAllOrders(page, size);
+                                                               @RequestParam @Min(0) int size,
+                                                               @RequestParam(required = false) String query,
+                                                               @RequestParam(required = false) MarketplaceType marketplaceType,
+                                                               @RequestParam(required = false) OrderStatus orderStatus) {
+        Page<OrderResponseDTO> result = orderService.getAllOrders(page, size, query, marketplaceType, orderStatus);
         return ResponseEntity.ok(result);
     }
 

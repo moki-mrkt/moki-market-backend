@@ -31,9 +31,18 @@ public interface OrderMapper {
 
 
     @Mapping(target = "productId", source = "product.id")
-    @Mapping(target = "itemName", source = "product.name")
+    @Mapping(target = "itemName", source = ".", qualifiedByName = "resolveItemName")
+    @Mapping(target = "externalSku", source = "externalSku")
     @Mapping(target = "totalAmount", expression = "java(item.getFinalPricePerUnit().multiply(BigDecimal.valueOf(item.getQuantity())))")
     OrderItemDTO toItemDTO(OrderItem item);
+
+    @Named("resolveItemName")
+    default String resolveItemName(OrderItem item) {
+        if (item.getProduct() != null && item.getProduct().getName() != null) {
+            return item.getProduct().getName();
+        }
+        return item.getExternalItemName() != null ? item.getExternalItemName() : "Невідомий товар";
+    }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "quantity", source = "dto.quantity")
@@ -103,5 +112,15 @@ public interface OrderMapper {
 
         item.setDiscountAmountPerUnit(discountAmount);
         item.setFinalPricePerUnit(basePrice.subtract(discountAmount));
+
+        if (product.getPurchasePrice() != null) {
+            if (product.getProductType() == ua.moki.modules.products.enums.ProductType.WEIGHT_BASED && item.getWeight() != null) {
+                BigDecimal ratio = BigDecimal.valueOf(item.getWeight())
+                        .divide(BigDecimal.valueOf(1000), 4, RoundingMode.HALF_UP);
+                item.setPurchasePriceAtPurchase(product.getPurchasePrice().multiply(ratio).setScale(2, RoundingMode.HALF_UP));
+            } else {
+                item.setPurchasePriceAtPurchase(product.getPurchasePrice());
+            }
+        }
     }
 }

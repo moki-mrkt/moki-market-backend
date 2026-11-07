@@ -1,0 +1,132 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-marketplace-fields-to-orders
+      author: KyryloPyvovarov
+      preConditions:
+        - onFail: MARK_RAN
+          not:
+            - columnExists:
+                tableName: orders
+                columnName: marketplace_type
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: marketplace_type
+                  type: VARCHAR(32)
+                  defaultValue: "SITE"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: external_order_id
+                  type: VARCHAR(128)
+        - modifyDataType:
+            tableName: orders
+            columnName: department
+            newDataType: VARCHAR(255)
+        - modifyDataType:
+            tableName: orders
+            columnName: city
+            newDataType: VARCHAR(255)
+        - modifyDataType:
+            tableName: orders
+            columnName: region
+            newDataType: VARCHAR(255)
+        - modifyDataType:
+            tableName: orders
+            columnName: street
+            newDataType: VARCHAR(255)
+        - modifyDataType:
+            tableName: orders
+            columnName: first_name
+            newDataType: VARCHAR(128)
+        - modifyDataType:
+            tableName: orders
+            columnName: second_name
+            newDataType: VARCHAR(128)
+        - modifyDataType:
+            tableName: orders
+            columnName: phone_number
+            newDataType: VARCHAR(64)
+        - createIndex:
+            indexName: idx_orders_marketplace_type
+            tableName: orders
+            columns:
+              - column:
+                  name: marketplace_type
+              - column:
+                  name: create_at
+        - createIndex:
+            indexName: idx_orders_marketplace_external_id
+            tableName: orders
+            unique: true
+            columns:
+              - column:
+                  name: marketplace_type
+              - column:
+                  name: external_order_id
+
+  - changeSet:
+      id: add-marketplace-fields-to-order-items
+      author: KyryloPyvovarov
+      preConditions:
+        - onFail: MARK_RAN
+          not:
+            - columnExists:
+                tableName: order_items
+                columnName: external_item_name
+      changes:
+        - dropNotNullConstraint:
+            tableName: order_items
+            columnName: product_id
+            columnDataType: BIGINT
+        - addColumn:
+            tableName: order_items
+            columns:
+              - column:
+                  name: external_item_name
+                  type: VARCHAR(255)
+              - column:
+                  name: external_sku
+                  type: VARCHAR(128)
+              - column:
+                  name: purchase_price_at_purchase
+                  type: DECIMAL(19, 2)
+
+  - changeSet:
+      id: create-marketplace-sync-state-table
+      author: KyryloPyvovarov
+      preConditions:
+        - onFail: MARK_RAN
+          not:
+            - tableExists:
+                tableName: marketplace_sync_state
+      changes:
+        - createTable:
+            tableName: marketplace_sync_state
+            columns:
+              - column:
+                  name: marketplace_type
+                  type: VARCHAR(32)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: last_cursor
+                  type: VARCHAR(255)
+              - column:
+                  name: last_synced_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: last_sync_status
+                  type: VARCHAR(32)
+              - column:
+                  name: last_error_message
+                  type: TEXT
+              - column:
+                  name: total_synced_orders
+                  type: BIGINT
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false

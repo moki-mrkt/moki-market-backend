@@ -181,7 +181,7 @@ public abstract class AbstractYmlExporter {
                     product.getName(),
                     product.getPrice(),
                     product.getPurchasePrice(),
-                    BigDecimal.valueOf(product.getValueOfInitOfMeasure()),
+                    product.getValueOfInitOfMeasure() != null ? BigDecimal.valueOf(product.getValueOfInitOfMeasure()) : BigDecimal.ZERO,
                     product.getInitOfMeasure(),
                     internalCategoryId
             ));

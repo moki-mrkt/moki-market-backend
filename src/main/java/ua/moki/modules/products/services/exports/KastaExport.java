@@ -31,7 +31,7 @@ public class KastaExport extends AbstractYmlExporter {
 
     @Override
     protected BigDecimal getCommissionRate() {
-        return new BigDecimal("0.2");
+        return new BigDecimal("0.3");
     }
 
     @Override
